@@ -63,6 +63,46 @@ public static class FireFoxIniParser
             .ToList();
     }
 
+    /// <summary>
+    /// The profile Firefox starts with, otherwise the first one
+    /// </summary>
+    /// <param name="profiles"></param>
+    /// <returns></returns>
+    public static FireFoxProfile? GetPreferredProfile(this List<FireFoxProfile> profiles)
+    {
+        var defaults = File.Exists(FireFoxProfileIniPath)
+            ? GetDefaultProfilePaths(File.ReadAllLines(FireFoxProfileIniPath))
+            : [];
+
+        return defaults
+            .Select(path => profiles.FirstOrDefault(x => x.Path.Equals(path, StringComparison.OrdinalIgnoreCase)))
+            .FirstOrDefault(x => x is not null)
+            ?? profiles.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Reads the default profile of each Firefox installation: [Install...] Default=Profiles/...
+    /// </summary>
+    /// <param name="lines"></param>
+    /// <returns></returns>
+    public static List<string> GetDefaultProfilePaths(IEnumerable<string> lines)
+    {
+        var insideInstall = false;
+        List<string> paths = [];
+
+        foreach (var rawLine in lines)
+        {
+            var line = rawLine.Trim();
+
+            if (line.StartsWith('[') && line.EndsWith(']'))
+                insideInstall = line.StartsWith("[Install", StringComparison.OrdinalIgnoreCase);
+            else if (insideInstall && line.StartsWith("Default=", StringComparison.OrdinalIgnoreCase))
+                paths.Add(line["Default=".Length..].Trim());
+        }
+
+        return paths;
+    }
+
     private static List<string> RemoveAllIniProfiles()
     {
         if (!File.Exists(FireFoxProfileIniPath))

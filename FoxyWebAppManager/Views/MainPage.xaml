@@ -40,6 +40,10 @@
             <TextBox
                 x:Uid="Host"
                 Text="{x:Bind ViewModel.WebHost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox
+                x:Uid="WebAppName"
+                MaxLength="100"
+                Text="{x:Bind ViewModel.WebAppName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <StackPanel
                 Orientation="Horizontal"
                 Spacing="12">
@@ -65,6 +69,9 @@
                     </a:EventTriggerBehavior>
                 </a:Interaction.Behaviors>
             </CheckBox>
+            <CheckBox
+                x:Uid="PinToTaskbar"
+                IsChecked="{x:Bind ViewModel.PinToTaskbar, Mode=TwoWay}" />
             <Button
                 x:Uid="Save"
                 Command="{x:Bind ViewModel.SaveWebAppCommand}"

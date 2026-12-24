@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.WinUI;
 using FoxyWebAppManager.Extensions;
 using FoxyWebAppManager.Helpers;
 using FoxyWebAppManager.Models;
@@ -29,6 +30,15 @@ public partial class MainViewModel : BaseViewModel
     [ObservableProperty]
     public partial string WebHost { get; set; }
 
+    public bool PinToTaskbar
+    {
+        get => App.Settings.PinToTaskbar;
+        set => App.Settings.PinToTaskbar = value;
+    }
+
+    [ObservableProperty]
+    public partial string? WebAppName { get; set; }
+
     [ObservableProperty]
     public partial bool IsCustomizeUserStyle { get; set; }
 
@@ -43,7 +53,14 @@ public partial class MainViewModel : BaseViewModel
     {
         try
         {
-            await SelectedFireFoxProfile.CreateWebApp(new Uri(WebHost.ToUriSchemeString()), FireFoxData.Path, FavIcon);
+            var webApp = await SelectedFireFoxProfile.CreateWebApp(new Uri(WebHost.ToUriSchemeString()), FireFoxData.Path, FavIcon, WebAppName);
+
+            //empty the form for the next Web-App, an empty host also resets icon and buttons
+            WebAppName = string.Empty;
+            WebHost = string.Empty;
+
+            if (PinToTaskbar && await TaskbarPinHelper.PinAsync(webApp.id) == TaskbarPinResult.Unavailable)
+                await new NotSupportedException("PinNotPossible".GetLocalized()).ShowMessageUI();
         }
         catch (Exception ex)
         {
@@ -62,7 +79,7 @@ public partial class MainViewModel : BaseViewModel
     public override void OnNavigatedFrom(){}
 
     public override void OnNavigatedTo(object parameter)
-        => FoxProfiles ??= FireFoxIniParser.LoadProfilesFromInstalledFF();
+        => FoxProfiles ??= FireFoxIniParser.LoadProfilesFromInstalledFF().WithExistingFolder();
 
     partial void OnSelectedFireFoxProfileChanged(FireFoxProfile value) 
         => IsCustomizeUserStyle = new FireFoxCssHelper(SelectedFireFoxProfile).IsUserChromeActive;
@@ -71,7 +88,7 @@ public partial class MainViewModel : BaseViewModel
     {
         if (value.Count > 0)
         {
-            SelectedFireFoxProfile ??= value.First();
+            SelectedFireFoxProfile ??= value.GetPreferredProfile()!;
         }
     }
 

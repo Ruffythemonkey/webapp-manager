@@ -178,7 +178,7 @@
     <value>Profile:</value>
   </data>
   <data name="CreateNewProfile.Text" xml:space="preserve">
-    <value>Create new Profiel</value>
+    <value>Create new profile</value>
   </data>
   <data name="Remove.Header" xml:space="preserve">
     <value>Remove</value>
@@ -215,5 +215,20 @@
   </data>
   <data name="Theme.Subtitle" xml:space="preserve">
     <value>Change the color that should be displayed in Foxy Web-App Manager.</value>
+  </data>
+  <data name="FirefoxIsRunning" xml:space="preserve">
+    <value>Firefox is still running with the profile “{0}”. Please close all Firefox windows and try again.</value>
+  </data>
+  <data name="WebAppName.Header" xml:space="preserve">
+    <value>Web-App name</value>
+  </data>
+  <data name="WebAppName.PlaceholderText" xml:space="preserve">
+    <value>Leave empty to use the domain name</value>
+  </data>
+  <data name="PinToTaskbar.Content" xml:space="preserve">
+    <value>Pin to taskbar</value>
+  </data>
+  <data name="PinNotPossible" xml:space="preserve">
+    <value>The Web-App was created but could not be pinned automatically. Please right-click it in the start menu to pin it to the taskbar. Automatic pinning requires an up-to-date Windows 11 and enabled notifications.</value>
   </data>
 </root>

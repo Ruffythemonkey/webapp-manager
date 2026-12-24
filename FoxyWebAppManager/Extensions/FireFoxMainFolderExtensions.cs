@@ -21,7 +21,7 @@ namespace FoxyWebAppManager.Extensions
             => Directory.CreateDirectory(folder.IconFolder); //Icon Folder ist ein SubDirectory und somit wird auch automatisch der Taskbarfolder kreiert
 
         public static (FireFoxMainFolder mainFolder, TaskbarTab taskbarTab)
-            SetJson(this FireFoxMainFolder folder, Uri url)
+            SetJson(this FireFoxMainFolder folder, Uri url, string? name, IReadOnlyCollection<string> usedShortcuts)
         {
             folder.CreateTaskbarFolder();
             var json = folder.GetJson();
@@ -37,17 +37,37 @@ namespace FoxyWebAppManager.Extensions
                 {
                     startUrl = url.ToString(),
                     scopes = { new Scope() { hostname = url.DnsSafeHost } },
-                    shortcutRelativePath = $@"Firefox Web-Apps\{url.GetDomainNameWithoutExtension()}.lnk",
                     userContextId = 0
                 };
                 json.taskbarTabs.Add(hostexist);
             }
             else { hostexist.startUrl = url.ToString(); }
 
+            if (!hostexist.Rename(name, usedShortcuts) && string.IsNullOrEmpty(hostexist.shortcutRelativePath))
+                hostexist.shortcutRelativePath = GetFreeShortcutPath([url.GetDomainNameWithoutExtension(), url.DnsSafeHost], usedShortcuts);
+
             var jstring = JsonSerializer.Serialize(json);
             File.WriteAllText(folder.JsonFile, jstring);
 
             return (folder, hostexist);
+        }
+
+        /// <summary>
+        /// Different hosts of one domain (dolphin.example.com, www.example.com) must not share a shortcut
+        /// </summary>
+        /// <param name="names">Wanted names in order of preference, the last one gets a number if all are used</param>
+        /// <param name="usedShortcuts"></param>
+        /// <param name="directory">Folder in the start menu, Firefox uses a localized one</param>
+        /// <returns>Path relative to the start menu programs folder</returns>
+        public static string GetFreeShortcutPath(string[] names, IReadOnlyCollection<string> usedShortcuts, string directory = "Firefox Web-Apps")
+        {
+            names = [.. names.Where(x => !string.IsNullOrWhiteSpace(x))];
+            var numbered = Enumerable.Range(2, usedShortcuts.Count + 1).Select(i => $"{names[^1]} ({i})");
+
+            return names
+                .Concat(numbered)
+                .Select(name => $@"{directory}\{name}.lnk")
+                .First(path => !usedShortcuts.Contains(path, StringComparer.OrdinalIgnoreCase));
         }
 
         public static string GetWindowsLnkArguments(this (FireFoxMainFolder folder, TaskbarTab taskbarTab) data, Uri uri)
@@ -69,7 +89,7 @@ namespace FoxyWebAppManager.Extensions
             var destinationIcon = Path.Combine(data.mainFolder.IconFolder, $"{data.taskbarTab.id}.ico");
 
             if (File.Exists(sourceIcon))
-                File.Move(sourceIcon, destinationIcon, true);
+                File.Copy(sourceIcon, destinationIcon, true);
 
             return destinationIcon;
         }
