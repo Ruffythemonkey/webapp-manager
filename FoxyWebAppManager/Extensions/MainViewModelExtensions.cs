@@ -46,16 +46,29 @@ namespace FoxyWebAppManager.Extensions
 
             public async Task ChangeFavIconByWebHostChanged()
             {
+                var input = viewModel.WebHost;
                 try
                 {
-                    var url = viewModel.WebHost.ToUriSchemeString();
+                    var url = input.ToUriSchemeString();
                     
                     if (url.IsUrl() && await url.IsDnsResolvableUrlAsync())
                     {
-                        var loadedFavIcon = await FavIconHelper.IconLoadAsync(new Uri(url));
+                        //a missing favicon must not block saving, the user can pick an own icon
+                        string loadedFavIcon;
+                        try
+                        {
+                            loadedFavIcon = await FavIconHelper.IconLoadAsync(new Uri(url));
+                        }
+                        catch (Exception)
+                        {
+                            loadedFavIcon = viewModel.DefaultFavIcon;
+                        }
 
                         viewModel._dispatcherQueue.TryEnqueue(() =>
                         {
+                            //the address was changed while loading
+                            if (viewModel.WebHost != input) return;
+
                             viewModel.IsValidHost = true;
                             viewModel.FavIcon = loadedFavIcon;
                         });
@@ -64,6 +77,8 @@ namespace FoxyWebAppManager.Extensions
                     {
                         viewModel._dispatcherQueue.TryEnqueue(() =>
                         {
+                            if (viewModel.WebHost != input) return;
+
                             viewModel.IsValidHost = false;
                             viewModel.FavIcon = viewModel.DefaultFavIcon;
                         });
@@ -76,6 +91,8 @@ namespace FoxyWebAppManager.Extensions
 
                     viewModel._dispatcherQueue.TryEnqueue(() =>
                     {
+                        if (viewModel.WebHost != input) return;
+
                         viewModel.IsValidHost = false;
                         viewModel.FavIcon = viewModel.DefaultFavIcon;
                     });
@@ -93,7 +110,7 @@ namespace FoxyWebAppManager.Extensions
 
             public string DefaultFavIcon
             {
-                get => Path.Combine(AppContext.BaseDirectory, "/Assets/WindowIcon.ico");
+                get => Path.Combine(AppContext.BaseDirectory, "Assets", "WindowIcon.ico");
             }
 
         }

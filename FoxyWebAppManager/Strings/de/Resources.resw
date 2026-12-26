@@ -124,7 +124,7 @@
     <value>FoxyWebAppManager</value>
   </data>
   <data name="Shell_Main.Content" xml:space="preserve">
-    <value>Apps Erstellen</value>
+    <value>Apps erstellen</value>
   </data>
   <data name="FirefoxPath.Header" xml:space="preserve">
     <value>Firefox Pfad</value>
@@ -145,7 +145,7 @@
     <value>Host Url (Web-App)</value>
   </data>
   <data name="Shell_Apps.Content" xml:space="preserve">
-    <value>Apps Bearbeiten</value>
+    <value>Apps bearbeiten</value>
   </data>
   <data name="StartUrl.Header" xml:space="preserve">
     <value>Start Url</value>
@@ -157,13 +157,13 @@
     <value>Web-Apps</value>
   </data>
   <data name="SaveApp.Content" xml:space="preserve">
-    <value>Web-App Änderung Speichern</value>
+    <value>Web-App-Änderung speichern</value>
   </data>
   <data name="IconUpdate.Content" xml:space="preserve">
     <value>Icon ändern</value>
   </data>
   <data name="IconUpdate.ToolTipService.ToolTip" xml:space="preserve">
-    <value>In den meisten fällen wird das geänderte Icon erst sichtbar wenn der Explorer neu gestartet wird.</value>
+    <value>In den meisten Fällen wird das geänderte Icon erst sichtbar, wenn der Explorer neu gestartet wird.</value>
   </data>
   <data name="Shell_Profiles.Content" xml:space="preserve">
     <value>Profile</value>
@@ -178,7 +178,7 @@
     <value>Profil:</value>
   </data>
   <data name="CreateNewProfile.Text" xml:space="preserve">
-    <value>Erstelle neues Profiel</value>
+    <value>Erstelle neues Profil</value>
   </data>
   <data name="Remove.Header" xml:space="preserve">
     <value>Entfernen</value>
@@ -190,10 +190,10 @@
     <value>Profil umbenennen</value>
   </data>
   <data name="RenameB.Content" xml:space="preserve">
-    <value>Änderung Speichern</value>
+    <value>Änderung speichern</value>
   </data>
   <data name="ProfilName.Header" xml:space="preserve">
-    <value>Name des Profil</value>
+    <value>Name des Profils</value>
   </data>
   <data name="ProfileNameInfoBar.Message" xml:space="preserve">
     <value>Falls ein Profil mit demselben Namen bereits besteht, hat das keine Auswirkung.</value>
@@ -205,7 +205,7 @@
     <value>Abbrechen</value>
   </data>
   <data name="ProfileRemoveYes" xml:space="preserve">
-    <value>Profil Löschen</value>
+    <value>Profil löschen</value>
   </data>
   <data name="ProfileRemove.Message" xml:space="preserve">
     <value>Willst du wirklich das Profil löschen, dabei werden alle Daten un­wi­der­ruf­lich gelöscht!</value>
@@ -214,6 +214,21 @@
     <value>Modus wählen</value>
   </data>
   <data name="Theme.Subtitle" xml:space="preserve">
-    <value>Ändern sie die Farbe, die in Foxy Web-App Manager angezeigt werden soll</value>
+    <value>Ändern Sie die Farbe, die in Foxy Web-App Manager angezeigt werden soll</value>
+  </data>
+  <data name="FirefoxIsRunning" xml:space="preserve">
+    <value>Firefox läuft noch mit dem Profil „{0}“. Bitte schließe alle Firefox-Fenster und versuche es erneut.</value>
+  </data>
+  <data name="WebAppName.Header" xml:space="preserve">
+    <value>Name der Web-App</value>
+  </data>
+  <data name="WebAppName.PlaceholderText" xml:space="preserve">
+    <value>Leer lassen für den Namen der Domain</value>
+  </data>
+  <data name="PinToTaskbar.Content" xml:space="preserve">
+    <value>An Taskleiste anheften</value>
+  </data>
+  <data name="PinNotPossible" xml:space="preserve">
+    <value>Die Web-App wurde angelegt, konnte aber nicht automatisch angeheftet werden. Bitte hefte sie im Startmenü per Rechtsklick an die Taskleiste an. Das automatische Anheften benötigt ein aktuelles Windows 11 und eingeschaltete Benachrichtigungen.</value>
   </data>
 </root>

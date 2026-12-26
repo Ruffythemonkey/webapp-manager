@@ -20,12 +20,51 @@ namespace FoxyWebAppManager.Extensions
                 => taskbarTab.GetStartUrl().GetDomainNameWithoutExtension();
 
             /// <summary>
+            /// Full path of the start menu shortcut, null when Firefox has not created one
+            /// </summary>
+            /// <returns></returns>
+            public string? GetShortcutPath()
+                => string.IsNullOrEmpty(taskbarTab.shortcutRelativePath)
+                    ? null
+                    : Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                        taskbarTab.shortcutRelativePath);
+
+            /// <summary>
             /// Get Web-App Icon From Profile
             /// </summary>
             /// <param name="profile"></param>
             /// <returns></returns>
             public string GetIcon(FireFoxProfile profile)
                 => Path.Combine(profile.GetMainFolder().IconFolder, $"{taskbarTab.id}.ico");
+
+            /// <summary>
+            /// Sets the visible name and the matching shortcut path, the file itself is not touched
+            /// </summary>
+            /// <param name="newName"></param>
+            /// <param name="usedShortcuts"></param>
+            /// <returns>false when there is nothing to rename</returns>
+            public bool Rename(string? newName, IReadOnlyCollection<string> usedShortcuts)
+            {
+                newName = newName?.Trim();
+                var fileName = newName?.ToFileName();
+
+                if (string.IsNullOrEmpty(fileName) || newName == taskbarTab.name)
+                    return false;
+
+                var current = taskbarTab.shortcutRelativePath;
+                var others = usedShortcuts
+                    .Where(x => !x.Equals(current, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                var separator = current?.LastIndexOf('\\') ?? -1;
+
+                taskbarTab.name = newName;
+                taskbarTab.shortcutRelativePath = separator > 0
+                    ? FireFoxMainFolderExtension.GetFreeShortcutPath([fileName], others, current![..separator])
+                    : FireFoxMainFolderExtension.GetFreeShortcutPath([fileName], others);
+
+                return true;
+            }
 
             /// <summary>
             /// retrive a new Icon
@@ -52,11 +91,23 @@ namespace FoxyWebAppManager.Extensions
             /// </summary>
             public void UpdateWebApp(string Icon, FireFoxProfile profile)
             {
+                profile.ThrowIfInUse();
+
                 var j = profile.GetMainFolder().GetJson();
                 if (j is FireFoxTaskbarJson json)
                 {
                     var t = json.taskbarTabs.First(x => x.id == taskbarTab.id);
                     t.startUrl = taskbarTab.startUrl;
+
+                    var oldShortcut = t.GetShortcutPath();
+                    if (t.Rename(taskbarTab.name, FireFoxIniParser.LoadProfilesFromInstalledFF().GetUsedShortcuts()))
+                    {
+                        var newShortcut = t.GetShortcutPath()!;
+                        if (File.Exists(oldShortcut) && oldShortcut != newShortcut)
+                            File.Move(oldShortcut, newShortcut, true);
+
+                        taskbarTab.shortcutRelativePath = t.shortcutRelativePath;
+                    }
 
                     var outputJsonString = JsonSerializer.Serialize(json);
                     File.WriteAllText(profile.GetMainFolder().JsonFile, outputJsonString);
@@ -64,20 +115,28 @@ namespace FoxyWebAppManager.Extensions
 
                 if (Icon != taskbarTab.GetIcon(profile))
                 {
-                    Helpers.ImageToIconConverterHelper.ConvertToIcon(Icon, taskbarTab.GetIcon(profile), 64);
+                    //an .ico is copied as is, converting would drop all sizes except one
+                    if (Path.GetExtension(Icon).Equals(".ico", StringComparison.OrdinalIgnoreCase))
+                        File.Copy(Icon, taskbarTab.GetIcon(profile), true);
+                    else
+                        Helpers.ImageToIconConverterHelper.ConvertToIcon(Icon, taskbarTab.GetIcon(profile), 64);
+
+                    ShellNotifyHelper.IconChanged(taskbarTab.GetShortcutPath());
                 }
 
             }
 
             public void RemoveWebAppIO(FireFoxProfile profile)
             {
-                var env_startmenu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-                var lnkPath = Path.Combine(env_startmenu, taskbarTab.shortcutRelativePath);
-                
-                Psi.UnpinTaskbar(lnkPath);
+                profile.ThrowIfInUse();
+
+                var lnkPath = taskbarTab.GetShortcutPath();
 
                 if (File.Exists(lnkPath))
+                {
+                    Psi.UnpinTaskbar(lnkPath);
                     File.Delete(lnkPath);
+                }
 
                 if (File.Exists(taskbarTab.GetIcon(profile)))
                     File.Delete(taskbarTab.GetIcon(profile));
@@ -91,11 +150,9 @@ namespace FoxyWebAppManager.Extensions
 
         public static bool IsAnyTaskBarTabItemInStartMenu(this List<TaskbarTab> tabs)
         {
-            var startMenu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
             foreach (var item in tabs)
             {
-                var p = Path.Combine(startMenu, item.shortcutRelativePath);
-                if (File.Exists(p))
+                if (File.Exists(item.GetShortcutPath()))
                 {
                     return true;
                 }

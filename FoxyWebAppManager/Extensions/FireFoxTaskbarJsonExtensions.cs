@@ -14,7 +14,7 @@ namespace FoxyWebAppManager.Extensions
             public string GetId(Uri sourceUri)
                 => json.GetTaskBarTabItem(sourceUri).id;
 
-            public string GetShortcutRelativePath(Uri sourceUri)
+            public string? GetShortcutRelativePath(Uri sourceUri)
                 => json.GetTaskBarTabItem(sourceUri).shortcutRelativePath;
 
             /// <summary>
@@ -23,14 +23,7 @@ namespace FoxyWebAppManager.Extensions
             /// <returns></returns>
             public List<TaskbarTab> GetAvailableWebApps()
             {
-                var Startmenu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-                return [.. json.taskbarTabs.Where(x =>
-                {
-                    var webApp = Path.Combine(Startmenu, x.shortcutRelativePath);
-                    var exist = File.Exists(webApp);
-                    return exist;
-
-                })];
+                return [.. json.taskbarTabs.Where(x => File.Exists(x.GetShortcutPath()))];
             }
 
             /// <summary>

@@ -12,6 +12,13 @@ namespace FoxyWebAppManager.Extensions
                 return Regex.IsMatch(s, pattern);
             }
 
+            /// <summary>
+            /// Replaces characters that Windows does not allow in file names
+            /// </summary>
+            /// <returns></returns>
+            public string ToFileName()
+                => Regex.Replace(s, @"[<>:""/\\|?*\x00-\x1F]", "_").TrimEnd('.', ' ');
+
             public string ToUriSchemeString()
             {
                 if (!s.StartsWith("https://") && !s.StartsWith("http://"))

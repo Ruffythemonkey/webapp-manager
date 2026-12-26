@@ -66,7 +66,9 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{x:Bind scopes[0].hostname}" />
+                            <TextBlock
+                                Text="{x:Bind DisplayName}"
+                                ToolTipService.ToolTip="{x:Bind startUrl}" />
                             <Button
                                 Grid.Column="1"
                                 Background="Transparent"
@@ -93,6 +95,10 @@
                 x:Uid="WebAppId"
                 IsEnabled="False"
                 Text="{x:Bind ViewModel.SelectedWebApp.id, Mode=OneWay, FallbackValue={x:Null}}" />
+            <TextBox
+                x:Uid="WebAppName"
+                MaxLength="100"
+                Text="{x:Bind ViewModel.SelectedWebApp.name, Mode=TwoWay, FallbackValue={x:Null}}" />
             <TextBox
                 x:Uid="StartUrl"
                 Text="{x:Bind ViewModel.SelectedWebApp.startUrl, Mode=TwoWay, FallbackValue={x:Null}}" />

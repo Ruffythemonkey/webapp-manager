@@ -99,7 +99,7 @@ public static class ImageToIconConverterHelper
     public static bool ConvertToIcon(string inputPath, string outputPath, int size = 16, bool preserveAspectRatio = false)
     {
         using FileStream inputStream = new FileStream(inputPath, FileMode.Open);
-        using FileStream outputStream = new FileStream(outputPath, FileMode.OpenOrCreate);
+        using FileStream outputStream = new FileStream(outputPath, FileMode.Create);
         return ConvertToIcon(inputStream, outputStream, size, preserveAspectRatio);
     }
 }

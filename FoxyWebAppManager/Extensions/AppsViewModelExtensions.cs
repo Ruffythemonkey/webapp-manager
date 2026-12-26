@@ -11,6 +11,7 @@ namespace FoxyWebAppManager.Extensions
             public void ProfilesWithWebApps()
             {
                 vm.FoxProfiles = FireFoxIniParser.LoadProfilesFromInstalledFF()
+               .WithExistingFolder()
                .Where(x => x.GetMainFolder().GetJson().taskbarTabs.IsAnyTaskBarTabItemInStartMenu())
                .ToList();
                //is { Count: > 0 } apps ? apps : null!;
@@ -18,10 +19,11 @@ namespace FoxyWebAppManager.Extensions
 
             public void RemoveWebApp(TaskbarTab tab, FireFoxProfile profile)
             {
+                tab.RemoveWebAppIO(profile);
+
                 if (vm.SelectedWebApp == tab)
                     vm.SelectedWebApp = vm.WebApps.FirstOrDefault(x => x != tab)!;
 
-                tab.RemoveWebAppIO(profile);
                 vm.WebApps.Remove(tab);
 
                 if (vm.WebApps.Count == 0)

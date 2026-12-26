@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using FoxyWebAppManager.Models;
 using FoxyWebAppManager.Extensions;
+using FoxyWebAppManager.Helpers;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
@@ -31,14 +32,39 @@ public partial class AppsViewModel : BaseViewModel
     private async Task PickIcon() => Icon = await SelectedWebApp.SetIconAsync(SelectedProfil);
 
     [RelayCommand]
-    private void UpdateWebApp() => SelectedWebApp.UpdateWebApp(Icon, SelectedProfil);
+    private async Task UpdateWebApp()
+    {
+        try
+        {
+            var id = SelectedWebApp.id;
+            SelectedWebApp.UpdateWebApp(Icon, SelectedProfil);
+
+            //reload the list to show a changed name
+            OnSelectedProfilChanged(SelectedProfil);
+            _dispatcherQueue.TryEnqueue(() => SelectedWebApp = WebApps.FirstOrDefault(x => x.id == id)!);
+        }
+        catch (Exception ex)
+        {
+            await ex.ShowMessageUI();
+        }
+    }
 
     [RelayCommand]
-    private void RemoveWebAppUi(TaskbarTab item) => this.RemoveWebApp(item, SelectedProfil);
+    private async Task RemoveWebAppUi(TaskbarTab item)
+    {
+        try
+        {
+            this.RemoveWebApp(item, SelectedProfil);
+        }
+        catch (Exception ex)
+        {
+            await ex.ShowMessageUI();
+        }
+    }
 
     //Todo: Bug, wenn null
     partial void OnFoxProfilesChanged(List<FireFoxProfile> value)
-         => _dispatcherQueue.TryEnqueue(() => SelectedProfil = value.FirstOrDefault()!);
+         => _dispatcherQueue.TryEnqueue(() => SelectedProfil = value.GetPreferredProfile()!);
 
     partial void OnSelectedProfilChanged(FireFoxProfile value)
     {

@@ -1,4 +1,6 @@
-﻿using FoxyWebAppManager.Models;
+﻿using CommunityToolkit.WinUI;
+using FoxyWebAppManager.Helpers;
+using FoxyWebAppManager.Models;
 
 namespace FoxyWebAppManager.Extensions
 {
@@ -11,12 +13,14 @@ namespace FoxyWebAppManager.Extensions
             /// </summary>
             /// <returns></returns>
             public FireFoxMainFolder GetMainFolder()
+                => new(profile.GetFolderPath());
+
+            public string GetFolderPath()
             {
                 var _appdata = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
                 var _standarfolder = Path.Combine(_appdata, "Mozilla/Firefox");
 
-                return new FireFoxMainFolder(
-                    profile.IsRelative ? Path.Combine(_standarfolder, profile.Path) : profile.Path);
+                return profile.IsRelative ? Path.Combine(_standarfolder, profile.Path) : profile.Path;
             }
 
             /// <summary>
@@ -25,24 +29,53 @@ namespace FoxyWebAppManager.Extensions
             /// <param name="url"></param>
             /// <param name="firfoxPath"></param>
             /// <param name="iconPath"></param>
-            /// <returns></returns>
-            public async Task CreateWebApp(Uri url, string firfoxPath, string iconPath)
+            /// <param name="name">Visible name, empty = domain name</param>
+            /// <returns>The created or updated Web-App</returns>
+            public async Task<TaskbarTab> CreateWebApp(Uri url, string firfoxPath, string iconPath, string? name = null)
             {
+                profile.ThrowIfInUse();
+
                 //Todo: Sites can produce 403, bug Telekom.de
                 ///Can produce 403 see Methode
                // url = await url.UriMovedCheckup();
 
+                var usedShortcuts = FireFoxIniParser.LoadProfilesFromInstalledFF().GetUsedShortcuts();
+                var oldShortcuts = profile.GetMainFolder().GetJson().taskbarTabs
+                    .ToDictionary(x => x.id, x => x.GetShortcutPath());
+
                 var setJson = profile
                     .GetMainFolder()
-                    .SetJson(url);
+                    .SetJson(url, name, usedShortcuts);
 
                 iconPath = setJson.CopyIcon(iconPath);
                 var args = setJson.GetWindowsLnkArguments(url);
 
                 var startmenu = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-                var destPath = Path.Combine(startmenu, setJson.taskbarTab.shortcutRelativePath);
+                var destPath = Path.Combine(startmenu, setJson.taskbarTab.shortcutRelativePath!);
 
                 Shortcut.Shortcut.CreateShortcutWithAppId(destPath, firfoxPath, args, iconPath, setJson.taskbarTab.id);
+
+                //the Web-App already existed and got a new name
+                if (oldShortcuts.TryGetValue(setJson.taskbarTab.id, out var oldShortcut)
+                    && File.Exists(oldShortcut)
+                    && !oldShortcut.Equals(destPath, StringComparison.OrdinalIgnoreCase))
+                    File.Delete(oldShortcut);
+
+                ShellNotifyHelper.IconChanged(destPath);
+
+                return setJson.taskbarTab;
+            }
+
+            /// <summary>
+            /// Firefox reads taskbartabs.json only once per session and overwrites it from memory.
+            /// A Web-App added meanwhile is unknown to the running Firefox: it creates its own one
+            /// with a new id (AppUserModelID), which ends in a second taskbar icon.
+            /// </summary>
+            public void ThrowIfInUse()
+            {
+                if (profile.IsProfileInUse())
+                    throw new InvalidOperationException(
+                        string.Format("FirefoxIsRunning".GetLocalized(), profile.Name));
             }
 
             /// <summary>
@@ -107,6 +140,37 @@ namespace FoxyWebAppManager.Extensions
 
         extension(IEnumerable<FireFoxProfile> profiles)
         {
+            /// <summary>
+            /// Profiles.ini can contain profiles whose folder was deleted
+            /// </summary>
+            /// <returns></returns>
+            public List<FireFoxProfile> WithExistingFolder()
+                => [.. profiles.Where(x => Directory.Exists(x.GetFolderPath()))];
+
+            /// <summary>
+            /// Shortcuts of all Web-Apps in all profiles, they share one start menu folder
+            /// </summary>
+            /// <returns></returns>
+            public List<string> GetUsedShortcuts()
+            {
+                var ret = new List<string>();
+
+                foreach (var item in profiles)
+                {
+                    try
+                    {
+                        ret.AddRange(item.GetMainFolder().GetJson().taskbarTabs
+                            .Select(x => x.shortcutRelativePath)
+                            .OfType<string>());
+                    }
+                    catch (Exception)
+                    {
+                        // a missing or damaged profile must not block the others
+                    }
+                }
+
+                return ret;
+            }
 
             /// <summary>
             /// prof is profiles in use by parent.lock files is locked
